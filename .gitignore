@@ -1,0 +1,10 @@
+.env
+.state.json
+.applied_jobs.json
+.updater.lock
+.browser-profile/
+.venv/
+logs/
+screenshots/
+__pycache__/
+*.pyc

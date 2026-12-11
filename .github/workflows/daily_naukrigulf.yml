@@ -1,0 +1,61 @@
+name: Daily NaukriGulf Profile & Auto-Apply
+
+on:
+  schedule:
+    # Off-peak 03:47 UTC = 09:17 AM IST daily (staggered 30m after Naukri.com)
+    - cron: "47 3 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run in dry-run mode (no live apply or profile edits)"
+        required: false
+        default: false
+        type: boolean
+      force:
+        description: "Run even if already succeeded today"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: naukrigulf-daily-updater
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  update-and-apply:
+    runs-on: self-hosted
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout private repository
+        uses: actions/checkout@v4
+        with:
+          clean: false
+
+      - name: Install Python dependencies
+        run: python .github/scripts/ci_run.py setup
+
+      - name: Build runtime .env from secrets
+        env:
+          NAUKRIGULF_EMAIL: ${{ secrets.NAUKRIGULF_EMAIL }}
+          NAUKRIGULF_PASSWORD: ${{ secrets.NAUKRIGULF_PASSWORD }}
+        run: python .github/scripts/ci_run.py env
+
+      - name: Run NaukriGulf updater & auto-apply
+        env:
+          DRY_RUN_INPUT: ${{ inputs.dry_run }}
+          FORCE_INPUT: ${{ inputs.force }}
+        run: python .github/scripts/ci_run.py run
+
+      - name: Upload logs and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: naukrigulf-run-logs-${{ github.run_number }}
+          path: |
+            logs/
+            screenshots/
+          retention-days: 7
