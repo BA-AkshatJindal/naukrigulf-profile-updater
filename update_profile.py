@@ -245,19 +245,15 @@ class NaukriGulfUpdater:
             return False
 
     def _ensure_login(self, page) -> bool:
-        if not self.login_only:
-            page.goto(NAUKRIGULF_HOME_URL, wait_until="domcontentloaded", timeout=30000)
+        page.goto(NAUKRIGULF_HOME_URL, wait_until="domcontentloaded", timeout=30000)
+        page.wait_for_timeout(3000)
+        if self._is_logged_in(page):
+            log.info("Existing NaukriGulf session active.")
+            return True
+        login_link = page.locator("a[href*='/jobseeker/login']").first
+        if login_link.count() > 0 and login_link.is_visible():
+            login_link.click()
             page.wait_for_timeout(3000)
-            if self._is_logged_in(page):
-                log.info("Existing NaukriGulf session active.")
-                return True
-            login_link = page.locator("a[href*='/jobseeker/login']").first
-            if login_link.count() > 0 and login_link.is_visible():
-                login_link.click()
-                page.wait_for_timeout(3000)
-            else:
-                page.goto(NAUKRIGULF_LOGIN_URL, wait_until="domcontentloaded", timeout=30000)
-                page.wait_for_timeout(2500)
         else:
             page.goto(NAUKRIGULF_LOGIN_URL, wait_until="domcontentloaded", timeout=30000)
             page.wait_for_timeout(2500)
