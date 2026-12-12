@@ -99,6 +99,18 @@ def already_succeeded_today(state: dict, today_str: str | None = None) -> bool:
     return False
 
 
+def set_system_awake(keep_awake: bool):
+    """Prevents Windows idle sleep while a live run executes."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+        flags = 0x80000001 if keep_awake else 0x80000000
+        ctypes.windll.kernel32.SetThreadExecutionState(flags)
+    except Exception:
+        pass
+
+
 def acquire_run_lock() -> bool:
     global _lock_fh
     try:
@@ -388,6 +400,7 @@ def run_production(args) -> bool:
         log.info("Another NaukriGulf updater instance is already running; skipping.")
         return True
     try:
+        set_system_awake(True)
         clean_old_artifacts(days=14)
         if not args.login and (args.once_daily or ONCE_PER_DAY_ENV) and not args.force and not args.dry_run and not args.apply_only:
             state = load_state()
@@ -421,6 +434,7 @@ def run_production(args) -> bool:
             delay *= 2
         return False
     finally:
+        set_system_awake(False)
         release_run_lock()
 
 
